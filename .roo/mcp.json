@@ -1,0 +1,13 @@
+{
+	"mcpServers": {
+		"my-mcp-server": {
+			"command": "node",
+			"args": [
+				"/Users/apple/Downloads/tt/fullStuck/tool-test/src/my-mcp-server.mjs"
+			],
+			"disabled": false,
+			"alwaysAllow": []
+		}
+		
+	}
+}

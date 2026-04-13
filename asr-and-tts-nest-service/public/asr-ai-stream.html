@@ -1,0 +1,1296 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI 助手</title>
+    <style>
+      :root {
+        --bg: #f3f4f7;
+        --card: #ffffff;
+        --text: #1f2329;
+        --muted: #6b7280;
+        --primary: #3b82f6;
+        --primary-soft: #e8f1ff;
+        --assistant: #f8fafc;
+        --border: #e5e7eb;
+        --shadow: 0 14px 40px rgba(15, 23, 42, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        color: var(--text);
+        background: radial-gradient(circle at top, #ffffff 0%, var(--bg) 45%);
+      }
+
+      .page {
+        max-width: 920px;
+        margin: 28px auto;
+        padding: 0 14px;
+      }
+
+      .chat-shell {
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        background: var(--card);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .header {
+        padding: 18px 20px 14px;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(180deg, #ffffff 0%, #fafbfd 100%);
+      }
+
+      .title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      .subtitle {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        margin-top: 10px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: #f5f7fb;
+        color: #4b5563;
+        font-size: 12px;
+      }
+
+      /* Tab 导航样式 */
+      .tab-nav {
+        display: flex;
+        border-bottom: 1px solid var(--border);
+        background: #fafbfd;
+      }
+
+      .tab-btn {
+        flex: 1;
+        padding: 12px 20px;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        position: relative;
+      }
+
+      .tab-btn:hover {
+        color: var(--text);
+        background: rgba(59, 130, 246, 0.05);
+      }
+
+      .tab-btn.active {
+        color: var(--primary);
+        background: #fff;
+      }
+
+      .tab-btn.active::after {
+        content: "";
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: var(--primary);
+      }
+
+      /* Tab 内容区域 */
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+
+      /* 病历生成区域样式 */
+      .record-input-area {
+        padding: 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .record-textarea {
+        width: 100%;
+        min-height: 120px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        font-size: 14px;
+        line-height: 1.55;
+        font-family: inherit;
+        resize: vertical;
+        outline: none;
+      }
+
+      .record-textarea:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+      }
+
+      .record-toolbar {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+        align-items: center;
+      }
+
+      .record-status {
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      /* 病历卡片样式 */
+      .record-cards {
+        padding: 16px;
+        background: #fcfdff;
+        min-height: 200px;
+      }
+
+      .record-cards-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 12px;
+      }
+
+      .record-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+        margin-bottom: 12px;
+      }
+
+      .record-card:last-child {
+        margin-bottom: 0;
+      }
+
+      .record-card-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--primary);
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .record-card-content {
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--text);
+        white-space: pre-wrap;
+      }
+
+      .record-card-empty {
+        color: var(--muted);
+        font-style: italic;
+      }
+
+      .record-loading {
+        text-align: center;
+        padding: 40px;
+        color: var(--muted);
+      }
+
+      .record-loading::after {
+        content: "";
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 2px solid var(--border);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-right: 8px;
+      }
+
+      .btn-loading {
+        position: relative;
+        pointer-events: none;
+      }
+
+      .btn-loading::before {
+        content: "";
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border: 2px solid transparent;
+        border-top-color: currentColor;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        left: 50%;
+        top: 50%;
+        margin-left: -7px;
+        margin-top: -7px;
+      }
+
+      .messages {
+        padding: 22px 16px;
+        min-height: 430px;
+        max-height: 62vh;
+        overflow-y: auto;
+        background:
+          linear-gradient(transparent 95%, rgba(0, 0, 0, 0.02) 100%),
+          #fcfdff;
+      }
+
+      .empty {
+        text-align: center;
+        color: var(--muted);
+        margin-top: 38px;
+        font-size: 14px;
+      }
+
+      .msg-row {
+        display: flex;
+        margin-bottom: 14px;
+      }
+
+      .msg-row.user {
+        justify-content: flex-end;
+      }
+
+      .msg-row.assistant {
+        justify-content: flex-start;
+      }
+
+      .bubble {
+        max-width: min(680px, 84%);
+        border-radius: 16px;
+        padding: 12px 14px;
+        white-space: pre-wrap;
+        line-height: 1.55;
+        font-size: 14px;
+        border: 1px solid var(--border);
+      }
+
+      .msg-row.user .bubble {
+        background: var(--primary-soft);
+        border-color: #cfe2ff;
+      }
+
+      .msg-row.assistant .bubble {
+        background: var(--assistant);
+      }
+
+      .meta {
+        margin-top: 5px;
+        font-size: 12px;
+        color: #8a93a1;
+      }
+
+      .composer {
+        border-top: 1px solid var(--border);
+        padding: 14px;
+        background: #ffffff;
+      }
+
+      .toolbar {
+        display: flex;
+        gap: 10px;
+        align-items: flex-end;
+      }
+
+      .input-wrap {
+        flex: 1;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px 12px;
+        background: #fff;
+      }
+
+      .prompt-input {
+        width: 100%;
+        border: none;
+        outline: none;
+        resize: none;
+        min-height: 44px;
+        max-height: 130px;
+        font-size: 14px;
+        line-height: 1.55;
+        font-family: inherit;
+      }
+
+      .btn {
+        border: 1px solid var(--border);
+        background: #fff;
+        color: var(--text);
+        padding: 10px 14px;
+        border-radius: 11px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+
+      .btn-voice {
+        min-width: 96px;
+      }
+
+      .hint {
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .audio-bar {
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .audio-bar audio {
+        flex: 1;
+      }
+
+      .typing::after {
+        content: "● ● ●";
+        margin-left: 8px;
+        letter-spacing: 2px;
+        font-size: 11px;
+        color: #94a3b8;
+        animation: pulse 1s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: 0.3; }
+        50% { opacity: 1; }
+      }
+
+      @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="chat-shell">
+        <header class="header">
+          <h1 class="title">AI 助手</h1>
+          <div class="subtitle">录音后自动识别，再调用 AI 流式回复</div>
+          <div class="status-pill" id="status">状态：未开始</div>
+        </header>
+
+        <!-- Tab 导航栏 -->
+        <nav class="tab-nav">
+          <button class="tab-btn active" data-tab="ai-chat">AI 问答</button>
+          <button class="tab-btn" data-tab="medical-record">病历生成</button>
+        </nav>
+
+        <!-- AI 问答 Tab 内容 -->
+        <div class="tab-content active" id="tab-ai-chat">
+          <section class="messages" id="messages">
+            <div class="empty" id="emptyTip">点击下方开始录音，体验语音问答。</div>
+          </section>
+
+          <footer class="composer">
+            <div class="toolbar">
+              <div class="input-wrap">
+                <textarea
+                  class="prompt-input"
+                  id="promptInput"
+                  placeholder="输入问题，回车发送（Shift+Enter 换行）；也可以用语音按钮说话"
+                ></textarea>
+              </div>
+              <button class="btn btn-voice" id="recordBtn">语音输入</button>
+              <button class="btn btn-primary" id="sendBtn">发送</button>
+            </div>
+            <div class="hint">
+              文字直问：/ai/chat/stream；语音链路：/speech/asr -> /ai/chat/stream；语音合成：/speech/tts/ws
+            </div>
+            <div class="audio-bar">
+              <span>AI 语音播放</span>
+              <audio id="ttsAudio" controls preload="none"></audio>
+            </div>
+          </footer>
+        </div>
+
+        <!-- 病历生成 Tab 内容 -->
+        <div class="tab-content" id="tab-medical-record">
+          <div class="record-input-area">
+            <textarea
+              class="record-textarea"
+              id="recordInput"
+              placeholder="请输入医患对话内容，或点击语音录入按钮进行录音..."
+            ></textarea>
+            <div class="record-toolbar">
+              <button class="btn btn-voice" id="recordVoiceBtn">语音录入</button>
+              <button class="btn btn-primary" id="generateRecordBtn">生成病历</button>
+              <span class="record-status" id="recordStatus"></span>
+            </div>
+          </div>
+          <div class="record-cards" id="recordCards">
+            <div class="empty" id="recordEmptyTip">输入医患对话内容后，点击"生成病历"按钮。</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const promptInput = document.getElementById("promptInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const recordBtn = document.getElementById("recordBtn");
+      const statusEl = document.getElementById("status");
+      const messagesEl = document.getElementById("messages");
+      const emptyTipEl = document.getElementById("emptyTip");
+      const ttsAudioEl = document.getElementById("ttsAudio");
+
+      let mediaRecorder = null;
+      let chunks = [];
+      let activeStream = null;
+      let activeAssistantContentEl = null;
+      let activeAssistantMetaEl = null;
+      let activeRecordStream = null;
+      let isRecording = false;
+      let ttsWs = null;
+      let ttsSessionId = null;
+      let ttsMediaSource = null;
+      let ttsSourceBuffer = null;
+      let ttsPendingBuffers = [];
+      let ttsStreamFinal = false;
+      let ttsObjectUrl = null;
+
+      function setStatus(text, isTyping = false) {
+        statusEl.textContent = "状态：" + text;
+        statusEl.classList.toggle("typing", isTyping);
+      }
+
+      function nowTime() {
+        return new Date().toLocaleTimeString("zh-CN", { hour12: false });
+      }
+
+      function scrollToBottom() {
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      function hideEmptyTip() {
+        if (emptyTipEl) {
+          emptyTipEl.style.display = "none";
+        }
+      }
+
+      function appendMessage(role, text, metaText) {
+        hideEmptyTip();
+        const row = document.createElement("div");
+        row.className = "msg-row " + role;
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+
+        const content = document.createElement("div");
+        content.textContent = text;
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = metaText || nowTime();
+
+        bubble.appendChild(content);
+        bubble.appendChild(meta);
+        row.appendChild(bubble);
+        messagesEl.appendChild(row);
+        scrollToBottom();
+
+        return { row, bubble, content, meta };
+      }
+
+      function closeActiveStream() {
+        if (activeStream) {
+          activeStream.close();
+          activeStream = null;
+        }
+      }
+
+      function closeTtsWs() {
+        if (ttsWs) {
+          ttsWs.close();
+          ttsWs = null;
+        }
+        ttsSessionId = null;
+        resetTtsPlayer();
+      }
+
+      function resetTtsPlayer() {
+        ttsPendingBuffers = [];
+        ttsStreamFinal = false;
+        ttsSourceBuffer = null;
+        ttsMediaSource = null;
+        if (ttsObjectUrl) {
+          URL.revokeObjectURL(ttsObjectUrl);
+          ttsObjectUrl = null;
+        }
+        ttsAudioEl.pause();
+        ttsAudioEl.removeAttribute("src");
+        ttsAudioEl.load();
+      }
+
+      function prepareStreamingAudio() {
+        resetTtsPlayer();
+        if (!window.MediaSource || !MediaSource.isTypeSupported("audio/mpeg")) {
+          return;
+        }
+
+        ttsMediaSource = new MediaSource();
+        ttsObjectUrl = URL.createObjectURL(ttsMediaSource);
+        ttsAudioEl.src = ttsObjectUrl;
+
+        ttsMediaSource.addEventListener("sourceopen", () => {
+          if (!ttsMediaSource) return;
+          ttsSourceBuffer = ttsMediaSource.addSourceBuffer("audio/mpeg");
+          ttsSourceBuffer.mode = "sequence";
+          ttsSourceBuffer.addEventListener("updateend", flushTtsBufferQueue);
+          flushTtsBufferQueue();
+        });
+      }
+
+      function flushTtsBufferQueue() {
+        if (!ttsSourceBuffer || !ttsMediaSource) return;
+        if (ttsSourceBuffer.updating) return;
+
+        if (ttsPendingBuffers.length > 0) {
+          const next = ttsPendingBuffers.shift();
+          if (next) {
+            ttsSourceBuffer.appendBuffer(next);
+            ttsAudioEl.play().catch(() => {
+              // 静默处理自动播放限制
+            });
+          }
+          return;
+        }
+
+        if (ttsStreamFinal && ttsMediaSource.readyState === "open") {
+          try {
+            ttsMediaSource.endOfStream();
+          } catch {
+            // ignore
+          }
+        }
+      }
+
+      function setRecordingUI(recording) {
+        isRecording = recording;
+        recordBtn.textContent = recording ? "停止录音" : "语音输入";
+        recordBtn.classList.toggle("btn-primary", recording);
+      }
+
+      async function uploadAndRecognize(blob) {
+        const formData = new FormData();
+        formData.append("audio", blob, "record.ogg");
+
+        const response = await fetch("/speech/asr", {
+          method: "POST",
+          body: formData,
+        });
+        if (!response.ok) {
+          const text = await response.text();
+          throw new Error(text || "ASR 请求失败");
+        }
+        const data = await response.json();
+        return data.text || "";
+      }
+
+      function ensureTtsConnection() {
+        return new Promise((resolve) => {
+          if (ttsWs && ttsWs.readyState === WebSocket.OPEN && ttsSessionId) {
+            resolve();
+            return;
+          }
+
+          const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+          const wsUrl = `${protocol}://${window.location.host}/speech/tts/ws`;
+          const ws = new WebSocket(wsUrl);
+          ws.binaryType = "arraybuffer";
+          ttsWs = ws;
+
+          ws.onopen = () => {
+            // 等待 sessionId 消息
+          };
+
+          ws.onmessage = (event) => {
+            if (typeof event.data === "string") {
+              try {
+                const msg = JSON.parse(event.data);
+                if (msg.type === "session" && msg.sessionId) {
+                  ttsSessionId = msg.sessionId;
+                  resolve();
+                } else if (msg.type === "tts_started") {
+                  prepareStreamingAudio();
+                } else if (msg.type === "tts_final" || msg.type === "tts_closed") {
+                  ttsStreamFinal = true;
+                  flushTtsBufferQueue();
+                } else if (msg.type === "tts_error") {
+                  ttsStreamFinal = true;
+                  flushTtsBufferQueue();
+                }
+              } catch {
+                // ignore
+              }
+            } else if (event.data instanceof ArrayBuffer) {
+              ttsPendingBuffers.push(event.data);
+              flushTtsBufferQueue();
+            }
+          };
+
+          ws.onerror = () => {
+            closeTtsWs();
+            resolve();
+          };
+
+          ws.onclose = () => {
+            ttsWs = null;
+          };
+        });
+      }
+
+      function streamAiReply(query) {
+        return new Promise((resolve) => {
+          closeActiveStream();
+
+          const aiMsg = appendMessage("assistant", "", "AI 正在回答...");
+          activeAssistantContentEl = aiMsg.content;
+          activeAssistantMetaEl = aiMsg.meta;
+
+          const url =
+            "/ai/chat/stream?query=" +
+            encodeURIComponent(query) +
+            (ttsSessionId ? "&ttsSessionId=" + encodeURIComponent(ttsSessionId) : "");
+          const es = new EventSource(url);
+          let aiResult = "";
+          activeStream = es;
+
+          es.onmessage = (event) => {
+            aiResult += event.data || "";
+            activeAssistantContentEl.textContent = aiResult || "（空结果）";
+            scrollToBottom();
+          };
+
+          es.onerror = () => {
+            es.close();
+            if (activeStream === es) {
+              activeStream = null;
+            }
+            if (activeAssistantMetaEl) {
+              activeAssistantMetaEl.textContent = "AI 回复完成 " + nowTime();
+            }
+            resolve(aiResult);
+          };
+        });
+      }
+
+      async function askWithQuery(query, source) {
+        const trimmed = query.trim();
+        if (!trimmed) {
+          setStatus("请输入问题");
+          return;
+        }
+
+        appendMessage("user", trimmed, source + " " + nowTime());
+        promptInput.value = "";
+        sendBtn.disabled = true;
+        setStatus("AI 正在流式回答...", true);
+
+        try {
+          await ensureTtsConnection();
+          await streamAiReply(trimmed);
+          setStatus("对话完成");
+        } catch (error) {
+          appendMessage(
+            "assistant",
+            "处理失败：" + (error.message || String(error)),
+            "异常 " + nowTime(),
+          );
+          setStatus("处理失败");
+        } finally {
+          sendBtn.disabled = false;
+        }
+      }
+
+      sendBtn.addEventListener("click", async () => {
+        await askWithQuery(promptInput.value, "文字提问");
+      });
+
+      promptInput.addEventListener("keydown", async (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          await askWithQuery(promptInput.value, "文字提问");
+        }
+      });
+
+      recordBtn.addEventListener("click", async () => {
+        if (isRecording) {
+          if (mediaRecorder) {
+            mediaRecorder.stop();
+            setStatus("已停止录音，正在识别...");
+          }
+          return;
+        }
+
+        try {
+          closeActiveStream();
+          // 语音通道与文字通道解耦，不关闭 TTS WS，方便连续对话复用 session
+          activeRecordStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          chunks = [];
+          const preferredMimeType = "audio/ogg;codecs=opus";
+          mediaRecorder = MediaRecorder.isTypeSupported(preferredMimeType)
+            ? new MediaRecorder(activeRecordStream, { mimeType: preferredMimeType })
+            : new MediaRecorder(activeRecordStream);
+
+          mediaRecorder.ondataavailable = (event) => {
+            if (event.data && event.data.size > 0) {
+              chunks.push(event.data);
+            }
+          };
+
+          mediaRecorder.onstop = async () => {
+            try {
+              const blob = new Blob(chunks, {
+                type: mediaRecorder.mimeType || "audio/webm",
+              });
+              if (!blob.size) {
+                throw new Error("录音数据为空，请至少录制 1 秒再上传");
+              }
+
+              setStatus("语音识别中...");
+              const recognized = (await uploadAndRecognize(blob)).trim();
+              promptInput.value = recognized;
+
+              if (!recognized) {
+                setStatus("识别为空，请重新录音");
+                return;
+              }
+
+              await askWithQuery(recognized, "语音提问");
+            } catch (error) {
+              appendMessage(
+                "assistant",
+                "语音处理失败：" + (error.message || String(error)),
+                "异常 " + nowTime(),
+              );
+              setStatus("语音处理失败");
+            } finally {
+              if (activeRecordStream) {
+                activeRecordStream.getTracks().forEach((t) => t.stop());
+                activeRecordStream = null;
+              }
+              setRecordingUI(false);
+            }
+          };
+
+          mediaRecorder.start(250);
+          setRecordingUI(true);
+          setStatus("录音中，点击“停止录音”完成提问");
+        } catch (error) {
+          appendMessage(
+            "assistant",
+            "无法开始录音：" + (error.message || String(error)),
+            "异常 " + nowTime(),
+          );
+          setStatus("无法开始录音");
+          setRecordingUI(false);
+        }
+      });
+
+      // ==================== Tab 切换功能 ====================
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      const tabContents = document.querySelectorAll(".tab-content");
+
+      function switchTab(tabId) {
+        tabBtns.forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === tabId);
+        });
+        tabContents.forEach((content) => {
+          content.classList.toggle("active", content.id === `tab-${tabId}`);
+        });
+      }
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          switchTab(btn.dataset.tab);
+        });
+      });
+
+      // ==================== 病历生成功能 ====================
+      const recordInput = document.getElementById("recordInput");
+      const recordVoiceBtn = document.getElementById("recordVoiceBtn");
+      const generateRecordBtn = document.getElementById("generateRecordBtn");
+      const recordStatus = document.getElementById("recordStatus");
+      const recordCards = document.getElementById("recordCards");
+      const recordEmptyTip = document.getElementById("recordEmptyTip");
+
+      let isRecordTabRecording = false;
+      let recordTabMediaRecorder = null;
+      let recordTabChunks = [];
+      let recordTabStream = null;
+
+      // ==================== 实时病历预览功能 ====================
+      let realtimeAsrTimer = null;
+      let accumulatedDialogue = "";
+      let lastDialogueForRecord = "";
+      let currentAbortController = null;
+
+      // 病历字段映射
+      const recordFields = [
+        { key: "chief_complaint", label: "主诉" },
+        { key: "present_disease_history", label: "现病史" },
+        { key: "past_disease_history", label: "既往史" },
+        { key: "personal_history", label: "个人史" },
+        { key: "family_history", label: "家族史" },
+      ];
+
+      // 渲染病历卡片
+      function renderRecordCards(data) {
+        recordCards.innerHTML = '<div class="record-cards-title">病历结果</div>';
+        
+        recordFields.forEach((field) => {
+          const card = document.createElement("div");
+          card.className = "record-card";
+          
+          const label = document.createElement("div");
+          label.className = "record-card-label";
+          label.textContent = field.label;
+          
+          const content = document.createElement("div");
+          content.className = "record-card-content";
+          
+          const value = data[field.key];
+          if (value && value.trim()) {
+            content.textContent = value;
+          } else {
+            content.classList.add("record-card-empty");
+            content.textContent = "未提及";
+          }
+          
+          card.appendChild(label);
+          card.appendChild(content);
+          recordCards.appendChild(card);
+        });
+      }
+
+      // 显示加载状态
+      function showRecordLoading(show) {
+        if (show) {
+          recordCards.innerHTML = '<div class="record-loading">正在生成病历...</div>';
+          generateRecordBtn.disabled = true;
+          generateRecordBtn.classList.add("btn-loading");
+          generateRecordBtn.textContent = "";
+        } else {
+          generateRecordBtn.disabled = false;
+          generateRecordBtn.classList.remove("btn-loading");
+          generateRecordBtn.textContent = "生成病历";
+        }
+      }
+
+      // 设置病历录音状态
+      function setRecordTabRecordingUI(recording) {
+        isRecordTabRecording = recording;
+        recordVoiceBtn.textContent = recording ? "停止录音" : "语音录入";
+        recordVoiceBtn.classList.toggle("btn-primary", recording);
+        recordStatus.textContent = recording ? "录音中..." : "";
+      }
+
+      // 调用病历生成接口（原有功能）
+      async function generateMedicalRecord(content) {
+        const response = await fetch(
+          `/ai/chat/generate-record?query=${encodeURIComponent(content)}`
+        );
+        if (!response.ok) {
+          const text = await response.text();
+          throw new Error(text || "病历生成请求失败");
+        }
+        return await response.json();
+      }
+
+      // ==================== 实时病历预览相关函数 ====================
+
+      /**
+       * 上传音频并识别（复用现有函数）
+       */
+      async function uploadAndRecognize(blob) {
+        const formData = new FormData();
+        formData.append("audio", blob);
+        const response = await fetch("/speech/asr", {
+          method: "POST",
+          body: formData,
+        });
+        if (!response.ok) {
+          throw new Error("语音识别失败");
+        }
+        const result = await response.json();
+        return result.text;
+      }
+
+      /**
+       * 更新病历卡片显示（支持增量更新）
+       */
+      function updateRecordCards(data) {
+        // 保留标题
+        let titleElement = recordCards.querySelector('.record-cards-title');
+        if (!titleElement) {
+          recordCards.innerHTML = '<div class="record-cards-title">病历结果</div>';
+          titleElement = recordCards.querySelector('.record-cards-title');
+        } else {
+          // 只保留标题，移除其他内容
+          recordCards.innerHTML = '';
+          recordCards.appendChild(titleElement);
+        }
+        
+        recordFields.forEach((field) => {
+          const card = document.createElement("div");
+          card.className = "record-card";
+          
+          const label = document.createElement("div");
+          label.className = "record-card-label";
+          label.textContent = field.label;
+          
+          const content = document.createElement("div");
+          content.className = "record-card-content";
+          
+          const value = data[field.key];
+          if (value && value.trim()) {
+            content.textContent = value;
+          } else {
+            content.classList.add("record-card-empty");
+            content.textContent = "未提及";
+          }
+          
+          card.appendChild(label);
+          card.appendChild(content);
+          recordCards.appendChild(card);
+        });
+      }
+
+      /**
+       * 显示实时病历生成状态
+       */
+      function showRealtimeRecordStatus(status, isError = false) {
+        recordStatus.textContent = status;
+        recordStatus.style.color = isError ? "#ef4444" : "#22c55e";
+      }
+
+      /**
+       * 使用 Fetch API 请求病历生成（支持取消）
+       */
+      async function requestMedicalRecord(sessionId, dialogue) {
+        // 取消上一次的请求
+        if (currentAbortController) {
+          currentAbortController.abort();
+          console.log('[Realtime Record] 已取消上一次请求');
+        }
+        
+        // 创建新的 AbortController
+        currentAbortController = new AbortController();
+        const signal = currentAbortController.signal;
+        
+        try {
+          showRealtimeRecordStatus("正在生成病历...");
+          
+          const response = await fetch(
+            `/ai/chat/generate-record?query=${encodeURIComponent(dialogue)}`,
+            { signal }
+          );
+          
+          if (!response.ok) {
+            throw new Error('病历生成请求失败');
+          }
+          
+          const result = await response.json();
+          updateRecordCards(result);
+          showRealtimeRecordStatus("病历已更新");
+        } catch (error) {
+          if (error.name === 'AbortError') {
+            console.log('[Realtime Record] 请求被取消');
+          } else {
+            console.error('[Realtime Record] 生成失败:', error);
+            showRealtimeRecordStatus("生成失败：" + error.message, true);
+          }
+        }
+      }
+
+      /**
+       * 识别当前累积的录音数据
+       */
+      async function recognizeCurrentRecording(sessionId) {
+        if (recordTabChunks.length === 0) {
+          return;
+        }
+
+        try {
+          showRealtimeRecordStatus("语音识别中...");
+          
+          // 使用当前累积的所有录音数据进行识别
+          const blob = new Blob(recordTabChunks, {
+            type: recordTabMediaRecorder?.mimeType || "audio/webm"
+          });
+          
+          if (!blob.size) {
+            return;
+          }
+
+          const recognized = (await uploadAndRecognize(blob)).trim();
+          
+          if (recognized) {
+            // 累积对话内容
+            accumulatedDialogue = recognized;
+            
+            // 更新文本框显示
+            recordInput.value = accumulatedDialogue;
+            
+            showRealtimeRecordStatus("识别完成");
+            
+            // 检测文本变化，如果变化则触发病历生成
+            if (accumulatedDialogue !== lastDialogueForRecord && accumulatedDialogue.trim()) {
+              lastDialogueForRecord = accumulatedDialogue;
+              
+              // 直接请求病历生成（会自动取消上一次请求）
+              requestMedicalRecord(sessionId, accumulatedDialogue);
+            }
+          } else {
+            showRealtimeRecordStatus("识别为空");
+          }
+        } catch (error) {
+          console.error('[Realtime ASR] 识别失败:', error);
+          showRealtimeRecordStatus("识别失败：" + error.message, true);
+        }
+      }
+
+      /**
+       * 开始实时 ASR 识别（每 3 秒调用一次）
+       */
+      function startRealtimeAsr(sessionId) {
+        console.log('[Realtime ASR] 开始定时识别，会话 ID:', sessionId);
+        
+        // 清除之前的定时器（如果有）
+        stopRealtimeAsr();
+
+        // 每 3 秒识别一次当前累积的录音
+        realtimeAsrTimer = setInterval(() => {
+          if (recordTabMediaRecorder && recordTabMediaRecorder.state === 'recording' && recordTabChunks.length > 0) {
+            // 识别当前累积的录音数据
+            recognizeCurrentRecording(sessionId);
+          }
+        }, 3000);
+
+        console.log('[Realtime ASR] 定时器已启动');
+      }
+
+      /**
+       * 停止实时 ASR 识别
+       */
+      function stopRealtimeAsr() {
+        if (realtimeAsrTimer) {
+          clearInterval(realtimeAsrTimer);
+          realtimeAsrTimer = null;
+          console.log('[Realtime ASR] 已停止定时识别');
+        }
+      }
+
+      /**
+       * 清理实时病历预览资源
+       */
+      function cleanupRealtimeRecord() {
+        stopRealtimeAsr();
+        // 取消当前正在进行的请求
+        if (currentAbortController) {
+          currentAbortController.abort();
+          currentAbortController = null;
+        }
+        console.log('[Realtime Record] 资源已清理');
+      }
+
+      // 生成病历按钮点击事件
+      generateRecordBtn.addEventListener("click", async () => {
+        const content = recordInput.value.trim();
+        if (!content) {
+          recordStatus.textContent = "请输入医患对话内容";
+          recordStatus.style.color = "#ef4444";
+          setTimeout(() => {
+            recordStatus.textContent = "";
+            recordStatus.style.color = "";
+          }, 2000);
+          return;
+        }
+
+        showRecordLoading(true);
+        recordStatus.textContent = "正在生成病历...";
+
+        try {
+          const result = await generateMedicalRecord(content);
+          renderRecordCards(result);
+          recordStatus.textContent = "病历生成完成";
+          recordStatus.style.color = "#22c55e";
+          setTimeout(() => {
+            recordStatus.textContent = "";
+            recordStatus.style.color = "";
+          }, 2000);
+        } catch (error) {
+          recordCards.innerHTML = `<div class="empty" style="color: #ef4444;">病历生成失败：${error.message || String(error)}</div>`;
+          recordStatus.textContent = "生成失败";
+          recordStatus.style.color = "#ef4444";
+          setTimeout(() => {
+            recordStatus.textContent = "";
+            recordStatus.style.color = "";
+          }, 2000);
+        } finally {
+          showRecordLoading(false);
+        }
+      });
+
+      // 生成唯一会话 ID
+      function generateSessionId() {
+        return 'sess_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+      }
+
+      let currentSessionId = null;
+
+      // 病历 Tab 语音录入按钮点击事件（支持实时预览）
+      recordVoiceBtn.addEventListener("click", async () => {
+        if (isRecordTabRecording) {
+          // 停止录音
+          if (recordTabMediaRecorder) {
+            recordTabMediaRecorder.stop();
+            recordStatus.textContent = "已停止录音，正在识别...";
+          }
+          return;
+        }
+
+        try {
+          // 生成新的会话 ID
+          currentSessionId = generateSessionId();
+          
+          // 重置累积对话
+          accumulatedDialogue = "";
+          lastDialogueForRecord = "";
+          recordRequestQueue = [];
+          isGeneratingRecord = false;
+          
+          recordTabStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          recordTabChunks = [];
+          const preferredMimeType = "audio/ogg;codecs=opus";
+          recordTabMediaRecorder = MediaRecorder.isTypeSupported(preferredMimeType)
+            ? new MediaRecorder(recordTabStream, { mimeType: preferredMimeType })
+            : new MediaRecorder(recordTabStream);
+
+          // 注意：ondataavailable 在 startRealtimeAsr 中已设置
+          // 这里只需要启动录音和定时 ASR
+
+          // 设置 ondataavailable 事件处理器，同时支持累积录音和实时识别
+          recordTabMediaRecorder.ondataavailable = (event) => {
+            if (event.data && event.data.size > 0) {
+              // 累积录音数据（用于停止时的完整识别）
+              recordTabChunks.push(event.data);
+              
+              // 实时识别会在定时器触发时处理最新的录音数据
+              console.log('[Realtime ASR] 收到录音数据:', event.data.size, 'bytes');
+            }
+          };
+
+          recordTabMediaRecorder.onstop = async () => {
+            try {
+              // 停止定时 ASR
+              stopRealtimeAsr();
+              
+              // 处理最后一段录音
+              if (recordTabChunks.length > 0) {
+                const blob = new Blob(recordTabChunks, {
+                  type: recordTabMediaRecorder.mimeType || "audio/webm",
+                });
+                if (blob.size) {
+                  recordStatus.textContent = "语音识别中...";
+                  const recognized = (await uploadAndRecognize(blob)).trim();
+                  
+                  if (recognized) {
+                    // 追加到累积对话
+                    accumulatedDialogue = accumulatedDialogue
+                      ? `${accumulatedDialogue}\n${recognized}`
+                      : recognized;
+                    recordInput.value = accumulatedDialogue;
+                    
+                    // 触发最后一次病历生成
+                    if (accumulatedDialogue !== lastDialogueForRecord && accumulatedDialogue.trim()) {
+                      lastDialogueForRecord = accumulatedDialogue;
+                      recordRequestQueue.push(accumulatedDialogue);
+                      if (!isGeneratingRecord) {
+                        processRecordQueue(currentSessionId);
+                      }
+                    }
+                    
+                    recordStatus.textContent = "识别完成，正在生成最终病历...";
+                    recordStatus.style.color = "#22c55e";
+                  } else {
+                    recordStatus.textContent = "识别为空，请重新录音";
+                    recordStatus.style.color = "#ef4444";
+                  }
+                }
+              }
+              
+              setTimeout(() => {
+                recordStatus.textContent = "";
+                recordStatus.style.color = "";
+              }, 3000);
+            } catch (error) {
+              recordStatus.textContent = "语音识别失败：" + (error.message || String(error));
+              recordStatus.style.color = "#ef4444";
+              setTimeout(() => {
+                recordStatus.textContent = "";
+                recordStatus.style.color = "";
+              }, 2000);
+            } finally {
+              if (recordTabStream) {
+                recordTabStream.getTracks().forEach((t) => t.stop());
+                recordTabStream = null;
+              }
+              setRecordTabRecordingUI(false);
+            }
+          };
+
+          recordTabMediaRecorder.start(250);
+          setRecordTabRecordingUI(true);
+          
+          // 开始实时 ASR 识别和病历预览
+          startRealtimeAsr(currentSessionId);
+          
+          recordStatus.textContent = "录音中...（实时生成病历）";
+        } catch (error) {
+          recordStatus.textContent = "无法开始录音：" + (error.message || String(error));
+          recordStatus.style.color = "#ef4444";
+          setTimeout(() => {
+            recordStatus.textContent = "";
+            recordStatus.style.color = "";
+          }, 2000);
+          setRecordTabRecordingUI(false);
+        }
+      });
+    </script>
+  </body>
+</html>
